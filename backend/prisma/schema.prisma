@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CUSTOMER")
+  createdAt    DateTime @default(now())
+  orders       Order[]
+}
+
+model Reptile {
+  id                  String       @id @default(cuid())
+  code                String       @unique
+  slug                String       @unique
+  name                String
+  species             String
+  morph               String
+  sex                 String       @default("Unsexed")
+  dob                 DateTime?
+  weightGrams         Int?
+  feedingStatus       String
+  careLevel           String       @default("Beginner")
+  price               Int
+  status              String       @default("AVAILABLE")
+  imageUrl            String
+  description         String
+  tempRange           String
+  humidity            String
+  enclosureSize       String
+  captiveBred         Boolean      @default(true)
+  featured            Boolean      @default(false)
+  reservationExpiresAt DateTime?
+  createdAt           DateTime     @default(now())
+  orderItems          OrderItem[]
+  careRecords         CareRecord[]
+  certificate         Certificate?
+}
+
+model Equipment {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  category    String
+  description String
+  price       Int
+  stock       Int         @default(0)
+  imageUrl    String
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+model CareRecord {
+  id        String   @id @default(cuid())
+  reptileId String
+  type      String
+  notes     String
+  recordedAt DateTime @default(now())
+  reptile   Reptile  @relation(fields: [reptileId], references: [id], onDelete: Cascade)
+}
+
+model CareGuide {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  category    String
+  excerpt     String
+  content     String
+  readMinutes Int      @default(5)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  orderNumber      String      @unique
+  userId           String
+  status           String      @default("PENDING_PAYMENT")
+  paymentStatus    String      @default("PENDING")
+  shippingType     String
+  shippingAddress  String
+  trackingNumber   String?
+  lagAccepted      Boolean     @default(false)
+  careSetupConfirmed Boolean   @default(false)
+  subtotal         Int
+  reservationExpiresAt DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  user             User        @relation(fields: [userId], references: [id])
+  items            OrderItem[]
+  certificates     Certificate[]
+}
+
+model OrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  reptileId   String?
+  equipmentId String?
+  name        String
+  quantity    Int       @default(1)
+  unitPrice   Int
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reptile     Reptile?  @relation(fields: [reptileId], references: [id])
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id])
+}
+
+model Certificate {
+  id          String   @id @default(cuid())
+  certificateNumber String @unique
+  reptileId   String   @unique
+  orderId     String
+  issuedAt    DateTime @default(now())
+  reptile     Reptile  @relation(fields: [reptileId], references: [id])
+  order       Order    @relation(fields: [orderId], references: [id])
+}
